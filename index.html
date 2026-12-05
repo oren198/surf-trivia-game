@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-visual">
     <title>משחק גלישת רוח וטריוויה - עמית ענבר</title>
     <style>
         * {
@@ -11,16 +11,36 @@
             padding: 0;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
+        html {
+            height: 100%;
+            background: linear-gradient(135deg, #005b96, #00a8e8);
+            overscroll-behavior: none;
+            -webkit-text-size-adjust: 100%;
+        }
         body {
             background: linear-gradient(135deg, #005b96, #00a8e8);
             display: flex;
             justify-content: center;
             align-items: center;
-            min-height: 100vh;
+            min-height: 0;
             color: #fff;
             overflow: hidden;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            overscroll-behavior: none;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
         }
         #game-container {
+            flex: 0 0 auto;
+            transform-origin: center center;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
             position: relative;
             width: 800px;
             height: 500px;
@@ -34,6 +54,7 @@
             display: block;
             width: 100%;
             height: 100%;
+            touch-action: none;
         }
         .overlay {
             position: absolute;
@@ -185,35 +206,178 @@
             color: #ff7b77;
         }
         .leaderboard-wrapper {
-            width: 72%;
-            max-height: 175px;
+            width: min(94%, 740px);
+            max-width: 100%;
+            min-width: 0;
+            min-height: 80px;
+            flex: 1 1 auto;
+            overflow-x: hidden;
             overflow-y: auto;
-            margin: 10px 0 14px;
+            margin: 6px 0 8px;
             border-radius: 8px;
             background: rgba(255, 255, 255, 0.1);
             border: 1px solid rgba(255, 255, 255, 0.2);
         }
-        table {
+        #leaderboard-table {
             width: 100%;
+            table-layout: fixed;
             border-collapse: collapse;
         }
-        th, td {
-            padding: 10px 12px;
+        #leaderboard-table th, #leaderboard-table td {
+            padding: 8px 6px;
             border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-            font-size: 1.1rem;
+            font-size: 1rem;
+            box-sizing: border-box;
         }
-        th {
+        #leaderboard-table th {
             background: rgba(0, 0, 0, 0.45);
             color: #FFD700;
             position: sticky;
             top: 0;
+            z-index: 1;
+        }
+        /* מקום / ניקוד קבועים ושלמים; השם מתקצר בשלוש נקודות במקום לדחוס את העמודה */
+        #leaderboard-table th:nth-child(1),
+        #leaderboard-table td:nth-child(1) {
+            width: 18%;
+            text-align: center;
+            white-space: nowrap;
+        }
+        #leaderboard-table th:nth-child(2),
+        #leaderboard-table td:nth-child(2) {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            text-align: start;
+        }
+        #leaderboard-table th:nth-child(3),
+        #leaderboard-table td:nth-child(3) {
+            width: 22%;
+            text-align: center;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
         }
         .rank-1 { color: #FFD700; font-weight: bold; background: rgba(255, 215, 0, 0.08); }
         .rank-2 { color: #E0E0E0; font-weight: bold; background: rgba(224, 224, 224, 0.06); }
         .rank-3 { color: #E09145; font-weight: bold; background: rgba(224, 145, 69, 0.06); }
         .medal {
-            margin-left: 6px;
-            font-size: 1.25rem;
+            display: inline-block;
+            margin-inline-end: 6px;
+            font-size: 1.1rem;
+            vertical-align: middle;
+        }
+        .leaderboard-wrapper {
+            touch-action: pan-y;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+        }
+        /* מסך הסיום: כותרת, טבלה וכפתור חייבים להיכנס בבמה (גם ברוחב נמוך) */
+        #end-screen {
+            justify-content: flex-start;
+            padding: 14px 16px 12px;
+            gap: 4px;
+            overflow: hidden;
+        }
+        #end-screen h1 {
+            font-size: 1.7rem;
+            line-height: 1.25;
+            margin-bottom: 2px;
+            max-width: 100%;
+            flex-shrink: 0;
+        }
+        #end-screen p {
+            margin-bottom: 2px;
+            max-width: 100%;
+            flex-shrink: 0;
+        }
+        #end-screen h3 {
+            margin-top: 4px;
+            margin-bottom: 4px;
+            flex-shrink: 0;
+        }
+        #board-panel, #save-panel {
+            width: 100%;
+            min-width: 0;
+            min-height: 0;
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden;
+        }
+        #board-panel > div:last-child,
+        #save-panel .button-row {
+            flex-shrink: 0;
+        }
+        input[type="text"] {
+            -webkit-user-select: text;
+            user-select: text;
+        }
+        .button-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .touch-only {
+            display: none;
+        }
+        body.touch .touch-only {
+            display: block;
+            color: #00e5ff;
+            font-weight: bold;
+        }
+        body.touch .overlay p {
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+        /* --tap-min is set from JS so that every target is >= 44px on the physical screen */
+        body.touch button,
+        body.touch input[type="text"] {
+            min-height: var(--tap-min, 44px);
+        }
+        #rotate-hint {
+            display: none;
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 16px;
+            margin: 0 auto;
+            width: max-content;
+            max-width: 92vw;
+            padding: 10px 16px;
+            border-radius: 999px;
+            background: rgba(0, 25, 48, 0.88);
+            border: 2px solid #FFD700;
+            color: #FFD700;
+            font-size: 15px;
+            font-weight: bold;
+            text-align: center;
+            pointer-events: none;
+            z-index: 50;
+        }
+        #rotate-hint.show {
+            display: block;
+        }
+        tr.me {
+            outline: 2px solid #00e5ff;
+            background: rgba(0, 229, 255, 0.18);
+        }
+        #save-name {
+            margin-bottom: 8px;
+            max-width: 100%;
+        }
+        #save-status {
+            min-height: 26px;
+            margin: 6px 0 4px;
+            font-weight: bold;
+            color: #FFD700;
+        }
+        button.secondary {
+            background: #005b96;
+            border: 2px solid #00a8e8;
+        }
+        button.secondary:hover {
+            background: #0077be;
         }
     </style>
 </head>
@@ -233,8 +397,12 @@
         <p>
             גלשו לאורך 1000 מטר עד קו הסיום! קפצו מעל המצופים (חץ למעלה / רווח / W), זוזו ימינה ושמאלה (חיצים או A/D), וענו על שאלת טריוויה אקראית כל 5 שניות (+50 / -50 נק').
         </p>
-        <input type="text" id="player-name" placeholder="הכנס את שמך כאן..." maxlength="15">
-        <button onclick="startGame()">התחל לגלוש!</button>
+        <p class="touch-only" id="touch-instructions">📱 במסך מגע: גררו אצבע ימינה ושמאלה כדי לזוז, והקישו על המסך (או החליקו למעלה) כדי לקפוץ.</p>
+        <input type="text" id="player-name" placeholder="הכנס את שמך כאן..." maxlength="15" enterkeyhint="done" autocomplete="off">
+        <div class="button-row">
+            <button onclick="startGame()">התחל לגלוש!</button>
+            <button class="secondary" onclick="openLeaderboardFromStart()">🏆 טבלת שיאים</button>
+        </div>
     </div>
 
     <div id="trivia-modal" class="overlay hidden">
@@ -247,8 +415,18 @@
     <div id="end-screen" class="overlay hidden">
         <h1 id="end-title">המשחק נגמר!</h1>
         <p id="end-message"></p>
-        <h3>🏆 טבלת הניקוד של כולם 🏆</h3>
-        <div class="leaderboard-wrapper">
+        <div id="save-panel" class="hidden">
+            <h3>🏆 שמרו את הניקוד שלכם בטבלת השיאים! 🏆</h3>
+            <input type="text" id="save-name" placeholder="השם שלך (עד 16 תווים)" maxlength="16" enterkeyhint="done" autocomplete="off">
+            <div id="save-status"></div>
+            <div class="button-row">
+                <button id="save-btn" onclick="saveScoreToLeaderboard()">שמור בטבלת השיאים</button>
+                <button class="secondary" onclick="skipSaving()">לא עכשיו</button>
+            </div>
+        </div>
+        <div id="board-panel" class="hidden">
+        <h3 id="board-title">🏆 טבלת השיאים של כולם 🏆</h3>
+        <div class="leaderboard-wrapper" id="board-wrapper">
             <table id="leaderboard-table">
                 <thead>
                     <tr>
@@ -261,13 +439,15 @@
             </table>
         </div>
         <div>
-            <button onclick="resetToStart()">שחק שוב</button>
-            <button class="danger" onclick="clearLeaderboard()">מחק טבלת ניקוד</button>
+            <button id="board-back-btn" onclick="resetToStart()">שחק שוב</button>
+        </div>
         </div>
     </div>
 
     <canvas id="gameCanvas" width="800" height="500"></canvas>
 </div>
+
+<div id="rotate-hint">📱↻ סובבו את הטלפון לרוחב כדי לשחק על מסך גדול ונוח יותר</div>
 
 <script>
     const canvas = document.getElementById('gameCanvas');
@@ -366,13 +546,19 @@
     }
 
     const keys = {};
+    let touchSteer = 0; // -1 / 0 / 1, set by the touch drag gesture (see touch controls below)
+
+    // קפיצה - משותפת למקלדת ולמגע (הקשה / החלקה למעלה)
+    function tryJump() {
+        if (gameState === 'PLAYING' && player.isGrounded) {
+            player.vy = player.jumpForce;
+            player.isGrounded = false;
+        }
+    }
     window.addEventListener('keydown', (e) => {
         keys[e.code] = true;
-        if (gameState === 'PLAYING') {
-            if ((e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW') && player.isGrounded) {
-                player.vy = player.jumpForce;
-                player.isGrounded = false;
-            }
+        if (e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW') {
+            tryJump();
         }
     });
     window.addEventListener('keyup', (e) => {
@@ -453,6 +639,7 @@
     function startGame() {
         const nameInput = document.getElementById('player-name').value.trim();
         playerName = nameInput || 'גולש אנונימי';
+        if (nameInput) rememberName(nameInput);
 
         score = 0;
         distance = 0;
@@ -482,6 +669,7 @@
         player.sailTilt = 0;
         player.waveTilt = initialFloat.waveTilt;
 
+        resetTouchControls();
         document.getElementById('announcement-banner').classList.add('hidden');
         document.getElementById('start-screen').classList.add('hidden');
         document.getElementById('end-screen').classList.add('hidden');
@@ -599,48 +787,180 @@
             msgEl.innerText = `פגעת במצוף במרחק ${Math.floor(distance)} מטר. ניקוד סופי: ${Math.floor(score)}`;
         }
 
-        saveAndRenderLeaderboard(playerName, Math.floor(score));
+        showSavePanel(Math.floor(score));
     }
 
-    function saveAndRenderLeaderboard(name, finalScore) {
-        let board = JSON.parse(localStorage.getItem('surfLeaderboardAll')) || [];
-        board.push({ name: name, score: finalScore });
-        board.sort((a, b) => b.score - a.score);
-        localStorage.setItem('surfLeaderboardAll', JSON.stringify(board));
-        renderLeaderboardTable(board);
+    // ===== טבלת שיאים גלובלית (נשמרת בשרת: /api/leaderboard) =====
+    const LEADERBOARD_API = '/api/leaderboard';
+    const NAME_STORAGE_KEY = 'surfPlayerName';
+    let pendingScore = 0;
+    let isSaving = false;
+
+    function getRememberedName() {
+        try { return localStorage.getItem(NAME_STORAGE_KEY) || ''; } catch (_) { return ''; }
     }
 
-    function getMedalHtml(rankIndex) {
-        if (rankIndex === 0) return '<span class="medal" title="מקום 1 - זהב">🥇</span>';
-        if (rankIndex === 1) return '<span class="medal" title="מקום 2 - כסף">🥈</span>';
-        if (rankIndex === 2) return '<span class="medal" title="מקום 3 - ארד">🥉</span>';
-        return '';
+    function rememberName(name) {
+        try { localStorage.setItem(NAME_STORAGE_KEY, name); } catch (_) {}
     }
 
-    function renderLeaderboardTable(board) {
+    function setBoardMode(showSave, showBoard) {
+        document.getElementById('save-panel').classList.toggle('hidden', !showSave);
+        document.getElementById('board-panel').classList.toggle('hidden', !showBoard);
+    }
+
+    function showSavePanel(finalScore) {
+        pendingScore = finalScore;
+        isSaving = false;
+        document.getElementById('board-back-btn').innerText = 'שחק שוב';
+        document.getElementById('board-wrapper').classList.remove('tall');
+        document.getElementById('save-status').innerText = '';
+        document.getElementById('save-btn').disabled = false;
+        if (finalScore <= 0) {
+            // אין ניקוד חיובי לשמירה - מציגים ישר את הטבלה
+            setBoardMode(false, true);
+            loadAndRenderLeaderboard();
+            return;
+        }
+        const nameInput = document.getElementById('save-name');
+        nameInput.value = (playerName && playerName !== 'גולש אנונימי') ? playerName : getRememberedName();
+        setBoardMode(true, false);
+    }
+
+    function skipSaving() {
+        setBoardMode(false, true);
+        loadAndRenderLeaderboard();
+    }
+
+    async function saveScoreToLeaderboard() {
+        if (isSaving) return;
+        const nameInput = document.getElementById('save-name');
+        const statusEl = document.getElementById('save-status');
+        const saveBtn = document.getElementById('save-btn');
+        const name = nameInput.value.replace(/\s+/g, ' ').trim();
+        if (!name) {
+            statusEl.innerText = 'צריך להקליד שם כדי לשמור.';
+            return;
+        }
+        isSaving = true;
+        saveBtn.disabled = true;
+        statusEl.innerText = 'שומר...';
+        try {
+            const res = await fetch(LEADERBOARD_API, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: name, score: pendingScore })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.ok) {
+                statusEl.innerText = data.message || 'לא הצלחנו לשמור. נסו שוב.';
+                isSaving = false;
+                saveBtn.disabled = false;
+                return;
+            }
+            rememberName(name);
+            setBoardMode(false, true);
+            renderLeaderboardTable(data.entries, data.name);
+            const titleEl = document.getElementById('board-title');
+            titleEl.innerText = data.saved
+                ? (data.rank <= 20 ? `🏆 נשמרת! המקום שלך: ${data.rank} 🏆` : '🏆 נשמרת בטבלת השיאים! 🏆')
+                : '🏆 כבר יש לך ניקוד גבוה יותר בטבלה! 🏆';
+        } catch (_) {
+            statusEl.innerText = 'אין חיבור לשרת כרגע. נסו שוב עוד רגע.';
+            isSaving = false;
+            saveBtn.disabled = false;
+        }
+    }
+
+    async function loadAndRenderLeaderboard() {
+        const tbody = document.getElementById('leaderboard-body');
+        tbody.innerHTML = '';
+        const loadingRow = document.createElement('tr');
+        const loadingCell = document.createElement('td');
+        loadingCell.colSpan = 3;
+        loadingCell.textContent = 'טוען...';
+        loadingRow.appendChild(loadingCell);
+        tbody.appendChild(loadingRow);
+        try {
+            const res = await fetch(LEADERBOARD_API, { cache: 'no-store' });
+            if (!res.ok) throw new Error('bad status');
+            const data = await res.json();
+            renderLeaderboardTable(data.entries, getRememberedName());
+        } catch (_) {
+            tbody.innerHTML = '';
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 3;
+            cell.textContent = 'לא ניתן לטעון את הטבלה כרגע.';
+            row.appendChild(cell);
+            tbody.appendChild(row);
+        }
+    }
+
+    function openLeaderboardFromStart() {
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('end-screen').classList.remove('hidden');
+        const titleEl = document.getElementById('end-title');
+        titleEl.innerText = '🏆 טבלת שיאים 🏆';
+        titleEl.style.color = '#FFD700';
+        document.getElementById('end-message').innerText = '';
+        document.getElementById('board-title').innerText = '20 הגולשים הטובים ביותר';
+        document.getElementById('board-back-btn').innerText = 'חזרה';
+        document.getElementById('board-wrapper').classList.add('tall');
+        setBoardMode(false, true);
+        loadAndRenderLeaderboard();
+    }
+
+    function getMedal(rankIndex) {
+        if (rankIndex === 0) return { icon: '🥇', title: 'מקום 1 - זהב' };
+        if (rankIndex === 1) return { icon: '🥈', title: 'מקום 2 - כסף' };
+        if (rankIndex === 2) return { icon: '🥉', title: 'מקום 3 - ארד' };
+        return null;
+    }
+
+    // שמות מוצגים תמיד באמצעות textContent (לא innerHTML) כדי למנוע הזרקת קוד
+    function renderLeaderboardTable(board, highlightName) {
         const tbody = document.getElementById('leaderboard-body');
         tbody.innerHTML = '';
         if (!board || board.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="3">הטבלה ריקה</td></tr>';
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 3;
+            cell.textContent = 'הטבלה ריקה - היו הראשונים!';
+            row.appendChild(cell);
+            tbody.appendChild(row);
             return;
         }
+        const me = (highlightName || '').trim().toLowerCase();
         board.forEach((entry, index) => {
-            const rankClass = index < 3 ? `rank-${index + 1}` : '';
-            const medal = getMedalHtml(index);
             const tr = document.createElement('tr');
-            tr.className = rankClass;
-            tr.innerHTML = `
-                <td>${index + 1}</td>
-                <td>${medal}${entry.name}</td>
-                <td>${entry.score}</td>
-            `;
+            const classes = [];
+            if (index < 3) classes.push(`rank-${index + 1}`);
+            if (me && String(entry.name).toLowerCase() === me) classes.push('me');
+            tr.className = classes.join(' ');
+
+            const rankTd = document.createElement('td');
+            rankTd.textContent = index + 1;
+
+            const nameTd = document.createElement('td');
+            const medal = getMedal(index);
+            if (medal) {
+                const medalSpan = document.createElement('span');
+                medalSpan.className = 'medal';
+                medalSpan.title = medal.title;
+                medalSpan.textContent = medal.icon;
+                nameTd.appendChild(medalSpan);
+            }
+            nameTd.appendChild(document.createTextNode(String(entry.name)));
+
+            const scoreTd = document.createElement('td');
+            scoreTd.textContent = entry.score;
+
+            tr.appendChild(rankTd);
+            tr.appendChild(nameTd);
+            tr.appendChild(scoreTd);
             tbody.appendChild(tr);
         });
-    }
-
-    function clearLeaderboard() {
-        localStorage.removeItem('surfLeaderboardAll');
-        renderLeaderboardTable([]);
     }
 
     function resetToStart() {
@@ -721,6 +1041,7 @@
             player.vx = 0;
             if (keys['ArrowLeft'] || keys['KeyA']) player.vx = -player.speed;
             if (keys['ArrowRight'] || keys['KeyD']) player.vx = player.speed;
+            if (touchSteer !== 0) player.vx = touchSteer * player.speed;
 
             player.x += player.vx;
             if (player.x < 25) player.x = 25;
@@ -1061,6 +1382,209 @@
 
         requestAnimationFrame(gameLoop);
     }
+
+    // שם אחרון ששימש - ממלאים אוטומטית כדי שלא יצטרכו להקליד שוב
+    (function initRememberedName() {
+        const saved = getRememberedName();
+        const startInput = document.getElementById('player-name');
+        if (saved && !startInput.value) startInput.value = saved.slice(0, 15);
+        startInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') startInput.blur(); // סוגר את המקלדת במכשיר מגע
+        });
+        document.getElementById('save-name').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { saveScoreToLeaderboard(); e.target.blur(); }
+        });
+    })();
+
+    // ===== התאמה למסכי מגע: שינוי גודל הבמה + מחוות =====
+    const STAGE_W = 800;
+    const STAGE_H = 500;
+    // שוליים בפיקסלים של אזור התצוגה הנראה, כדי שהמסגרת לא תיחתך מתחת לשורת הכתובת / מחוות
+    const STAGE_MARGIN = 12;
+    const stageEl = document.getElementById('game-container');
+    let stageScale = 1;
+    let keyboardShift = 0;
+    let focusedInput = null;
+
+    function detectTouch() {
+        return (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+            ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    }
+    function isTouchMode() { return document.body.classList.contains('touch'); }
+
+    // האזור באמת הנראה (בלי שורת כתובת / מחוות בתחתית). נופל חזרה ל-innerWidth/Height.
+    function getVisibleViewport() {
+        const vv = window.visualViewport;
+        if (vv && vv.width > 0 && vv.height > 0) {
+            return { left: vv.offsetLeft || 0, top: vv.offsetTop || 0, width: vv.width, height: vv.height };
+        }
+        return { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+    }
+
+    // שומר על יחס 800x500 ומתאים את הבמה לאזור הנתון (כבר אחרי הורדת שוליים). במחשב לא מגדילים מעבר ל-100%.
+    function computeStageScale(vw, vh, touch) {
+        const fit = Math.min(Math.max(1, vw) / STAGE_W, Math.max(1, vh) / STAGE_H);
+        return Math.max(0.2, Math.min(fit, touch ? 2.5 : 1));
+    }
+
+    // כשהמקלדת הווירטואלית פתוחה: מזיז את הבמה אנכית כך ששדה השם יישאר גלוי
+    function computeKeyboardShift(rect, vvTop, vvHeight) {
+        const margin = 16;
+        const top = vvTop + margin;
+        const bottom = vvTop + vvHeight - margin;
+        if (rect.top >= top && rect.bottom <= bottom) return 0;
+        return (vvTop + vvHeight / 2) - (rect.top + rect.bottom) / 2;
+    }
+
+    function applyStageTransform() {
+        stageEl.style.transform = `translateY(${keyboardShift}px) scale(${stageScale})`;
+    }
+
+    function updateKeyboardShift() {
+        keyboardShift = 0;
+        applyStageTransform();
+        if (!focusedInput || !window.visualViewport) return;
+        const vv = window.visualViewport;
+        keyboardShift = computeKeyboardShift(focusedInput.getBoundingClientRect(), vv.offsetTop, vv.height);
+        applyStageTransform();
+    }
+
+    function fitStage() {
+        if (focusedInput) return; // המקלדת משנה את גודל החלון - לא משנים קנה מידה בזמן הקלדה
+        const touch = isTouchMode();
+        const vis = getVisibleViewport();
+        // position:fixed כבר יחסי ל-visualViewport, לכן top/left=0. הגובה/רוחב = האזור הנראה ממש.
+        document.body.style.left = '0px';
+        document.body.style.top = '0px';
+        document.body.style.width = vis.width + 'px';
+        document.body.style.minHeight = '0px';
+        document.body.style.height = vis.height + 'px';
+        stageScale = computeStageScale(vis.width - 2 * STAGE_MARGIN, vis.height - 2 * STAGE_MARGIN, touch);
+        keyboardShift = 0;
+        applyStageTransform();
+        // יעד לחיצה נוח: לפחות 44px פיזיים (מוגבל כדי לא לשבור את הפריסה)
+        const tapMin = Math.min(96, Math.ceil(44 / stageScale));
+        document.documentElement.style.setProperty('--tap-min', tapMin + 'px');
+        const portrait = vis.height > vis.width;
+        document.getElementById('rotate-hint').classList.toggle('show', touch && portrait && stageScale < 0.7);
+    }
+
+    function setTouchMode(on) {
+        if (on === isTouchMode()) return;
+        document.body.classList.toggle('touch', on);
+        fitStage();
+    }
+
+    // --- מחוות ---
+    // גרירה אופקית = תנועה ימינה/שמאלה | הקשה קצרה או החלקה למעלה = קפיצה | אצבע שנייה מקישה = קפיצה
+    const TOUCH_DEADZONE = 10;    // פיקסלים על המסך לפני שגרירה נחשבת לתנועה
+    const TOUCH_TRAIL = 24;       // העוגן "עוקב" אחרי האצבע כדי שאפשר להחליף כיוון מהר
+    const TAP_MAX_MS = 350;
+    const TAP_MAX_MOVE = 14;
+    const SWIPE_UP_MIN = 36;
+    const activePointers = new Map();
+
+    function recomputeSteer() {
+        let dir = 0;
+        activePointers.forEach((p) => { if (p.dir !== 0) dir = p.dir; });
+        touchSteer = dir;
+    }
+
+    function resetTouchControls() {
+        activePointers.clear();
+        touchSteer = 0;
+    }
+
+    function onTouchPointerDown(e) {
+        if (e.pointerType === 'mouse') return;
+        setTouchMode(true);
+        if (gameState !== 'PLAYING') return;
+        e.preventDefault();
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        activePointers.set(e.pointerId, {
+            x0: e.clientX, y0: e.clientY, anchorX: e.clientX, t0: e.timeStamp,
+            dir: 0, moved: false, jumped: false
+        });
+    }
+
+    function onTouchPointerMove(e) {
+        const p = activePointers.get(e.pointerId);
+        if (!p) return;
+        e.preventDefault();
+        const dx = e.clientX - p.anchorX;
+        const dy = e.clientY - p.y0;
+        if (Math.abs(e.clientX - p.x0) > TAP_MAX_MOVE || Math.abs(dy) > TAP_MAX_MOVE) p.moved = true;
+        if (dx > TOUCH_DEADZONE) {
+            p.dir = 1;
+            if (dx > TOUCH_TRAIL) p.anchorX = e.clientX - TOUCH_TRAIL;
+        } else if (dx < -TOUCH_DEADZONE) {
+            p.dir = -1;
+            if (dx < -TOUCH_TRAIL) p.anchorX = e.clientX + TOUCH_TRAIL;
+        } else {
+            p.dir = 0;
+        }
+        if (!p.jumped && dy < -SWIPE_UP_MIN && Math.abs(dy) > Math.abs(e.clientX - p.x0)) {
+            p.jumped = true;
+            tryJump();
+        }
+        recomputeSteer();
+    }
+
+    function onTouchPointerEnd(e) {
+        const p = activePointers.get(e.pointerId);
+        if (!p) return;
+        e.preventDefault();
+        const isTap = e.type === 'pointerup' && !p.moved && !p.jumped && (e.timeStamp - p.t0) < TAP_MAX_MS;
+        activePointers.delete(e.pointerId);
+        recomputeSteer();
+        if (isTap) tryJump();
+    }
+
+    canvas.addEventListener('pointerdown', onTouchPointerDown);
+    canvas.addEventListener('pointermove', onTouchPointerMove);
+    canvas.addEventListener('pointerup', onTouchPointerEnd);
+    canvas.addEventListener('pointercancel', onTouchPointerEnd);
+    // גיבוי לדפדפנים ישנים: מונע גלילה, רענון בגרירה, ותפריט לחיצה ארוכה בזמן המשחק
+    ['touchstart', 'touchmove'].forEach((type) => {
+        canvas.addEventListener(type, (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+    });
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    document.addEventListener('gesturestart', (e) => e.preventDefault());
+    // גם במסכים (לא רק על הבמה) לא מאפשרים גרירה שמגלגלת/מרעננת את הדף
+    document.addEventListener('touchmove', (e) => {
+        if (e.target.closest && e.target.closest('.leaderboard-wrapper')) return;
+        if (e.target.tagName === 'INPUT') return;
+        if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+
+    document.addEventListener('focusin', (e) => {
+        if (e.target && e.target.tagName === 'INPUT') {
+            focusedInput = e.target;
+            setTimeout(updateKeyboardShift, 50);
+            setTimeout(updateKeyboardShift, 350);
+        }
+    });
+    document.addEventListener('focusout', (e) => {
+        if (e.target === focusedInput) {
+            focusedInput = null;
+            setTimeout(fitStage, 100);
+        }
+    });
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', () => { if (focusedInput) updateKeyboardShift(); else fitStage(); });
+        window.visualViewport.addEventListener('scroll', () => { if (focusedInput) updateKeyboardShift(); else fitStage(); });
+    }
+    window.addEventListener('resize', fitStage);
+    window.addEventListener('orientationchange', () => {
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        focusedInput = null;
+        fitStage();
+        setTimeout(fitStage, 150);
+        setTimeout(fitStage, 500);
+    });
+
+    if (detectTouch()) document.body.classList.add('touch');
+    fitStage();
 </script>
 </body>
 </html>
