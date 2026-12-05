@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>משחק גלישת רוח וטריוויה - עמית ענבר</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #005b96, #00a8e8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #fff;
+            overflow: hidden;
+        }
+        #game-container {
+            position: relative;
+            width: 800px;
+            height: 500px;
+            background: #87CEEB;
+            border: 4px solid #fff;
+            border-radius: 15px;
+            box-shadow: 0 12px 35px rgba(0,0,0,0.45);
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 30, 58, 0.92);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+            z-index: 10;
+        }
+        .hidden {
+            display: none !important;
+        }
+        h1 {
+            font-size: 2.4rem;
+            margin-bottom: 12px;
+            color: #FFD700;
+            text-shadow: 2px 2px 5px rgba(0,0,0,0.5);
+        }
+        h3 {
+            margin-top: 8px;
+            margin-bottom: 8px;
+            color: #00e5ff;
+        }
+        p {
+            font-size: 1.05rem;
+            margin-bottom: 16px;
+            line-height: 1.5;
+            max-width: 640px;
+        }
+        input[type="text"] {
+            padding: 12px 20px;
+            font-size: 1.2rem;
+            border: none;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            width: 280px;
+            text-align: center;
+            outline: none;
+            color: #002341;
+        }
+        button {
+            padding: 12px 28px;
+            font-size: 1.15rem;
+            font-weight: bold;
+            background: #FF6B00;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.12s, background 0.2s;
+            margin: 5px;
+        }
+        button:hover {
+            background: #ff8533;
+            transform: scale(1.05);
+        }
+        button.danger {
+            background: #d9534f;
+            font-size: 0.95rem;
+            padding: 8px 16px;
+        }
+        button.danger:hover {
+            background: #c9302c;
+        }
+        #hud {
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.3rem;
+            font-weight: bold;
+            text-shadow: 1px 1px 4px rgba(0,0,0,0.75);
+            z-index: 5;
+            pointer-events: none;
+        }
+        #announcement-banner {
+            position: absolute;
+            top: 56px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 25, 48, 0.92);
+            border: 2px solid #FFD700;
+            color: #FFD700;
+            padding: 8px 22px;
+            border-radius: 999px;
+            font-size: 1.25rem;
+            font-weight: bold;
+            z-index: 8;
+            pointer-events: none;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+        }
+        #trivia-modal {
+            background: rgba(0, 18, 36, 0.96);
+        }
+        #question-text {
+            font-size: 1.45rem;
+            color: #00e5ff;
+            margin-bottom: 22px;
+        }
+        .answers-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 85%;
+        }
+        .answer-btn {
+            background: #005b96;
+            border: 2px solid #00a8e8;
+            font-size: 1.08rem;
+            padding: 15px;
+        }
+        .answer-btn:hover:not(:disabled) {
+            background: #0077be;
+        }
+        .answer-btn:disabled {
+            opacity: 0.85;
+            cursor: default;
+            transform: none;
+        }
+        .answer-btn.correct {
+            background: #1b8a4b !important;
+            border-color: #5cff9d !important;
+            opacity: 1 !important;
+        }
+        .answer-btn.wrong {
+            background: #b52b27 !important;
+            border-color: #ff7b77 !important;
+            opacity: 1 !important;
+        }
+        #trivia-feedback {
+            min-height: 36px;
+            margin-top: 18px;
+            font-size: 1.25rem;
+            font-weight: bold;
+        }
+        .feedback-correct {
+            color: #5cff9d;
+        }
+        .feedback-wrong {
+            color: #ff7b77;
+        }
+        .leaderboard-wrapper {
+            width: 72%;
+            max-height: 175px;
+            overflow-y: auto;
+            margin: 10px 0 14px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+            font-size: 1.1rem;
+        }
+        th {
+            background: rgba(0, 0, 0, 0.45);
+            color: #FFD700;
+            position: sticky;
+            top: 0;
+        }
+        .rank-1 { color: #FFD700; font-weight: bold; background: rgba(255, 215, 0, 0.08); }
+        .rank-2 { color: #E0E0E0; font-weight: bold; background: rgba(224, 224, 224, 0.06); }
+        .rank-3 { color: #E09145; font-weight: bold; background: rgba(224, 145, 69, 0.06); }
+        .medal {
+            margin-left: 6px;
+            font-size: 1.25rem;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="hud" class="hidden">
+        <div>ניקוד: <span id="score-display">0</span></div>
+        <div>מהירות: <span id="speed-display">1.0x</span></div>
+        <div>מרחק: <span id="dist-display">0</span> / 1000 מ'</div>
+    </div>
+
+    <div id="announcement-banner" class="hidden"></div>
+
+    <div id="start-screen" class="overlay">
+        <h1>🏄‍♂️ גלישת רוח וטריוויה 🌊</h1>
+        <p>
+            גלשו לאורך 1000 מטר עד קו הסיום! קפצו מעל המצופים (חץ למעלה / רווח / W), זוזו ימינה ושמאלה (חיצים או A/D), וענו על שאלת טריוויה אקראית כל 5 שניות (+50 / -50 נק').
+        </p>
+        <input type="text" id="player-name" placeholder="הכנס את שמך כאן..." maxlength="15">
+        <button onclick="startGame()">התחל לגלוש!</button>
+    </div>
+
+    <div id="trivia-modal" class="overlay hidden">
+        <h2>❓ שאלת טריוויה! ❓</h2>
+        <p id="question-text">טוען שאלה...</p>
+        <div class="answers-grid" id="answers-container"></div>
+        <div id="trivia-feedback"></div>
+    </div>
+
+    <div id="end-screen" class="overlay hidden">
+        <h1 id="end-title">המשחק נגמר!</h1>
+        <p id="end-message"></p>
+        <h3>🏆 טבלת הניקוד של כולם 🏆</h3>
+        <div class="leaderboard-wrapper">
+            <table id="leaderboard-table">
+                <thead>
+                    <tr>
+                        <th>מקום</th>
+                        <th>שם הגולש</th>
+                        <th>ניקוד</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboard-body"></tbody>
+            </table>
+        </div>
+        <div>
+            <button onclick="resetToStart()">שחק שוב</button>
+            <button class="danger" onclick="clearLeaderboard()">מחק טבלת ניקוד</button>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas" width="800" height="500"></canvas>
+</div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const triviaQuestions = [
+        { q: "באיזה ענף שיט וגלישה בנה עמית ענבר את הקריירה האולימפית המרכזית שלו?", a: ["גלישת רוח", "גלישת גלים", "קייטסרפינג", "מפרשיות מפרש בודד"], correct: 0 },
+        { q: "היכן נולד וגדל עמית ענבר?", a: ["במכמורת", "בהרצליה", "באילת", "בחיפה"], correct: 0 },
+        { q: "בעקבות מי החל עמית ענבר לגלוש בילדותו?", a: ["אחיו ערן", "אביו", "מאמן בית הספר", "חבר מהשכונה"], correct: 0 },
+        { q: "באיזו שנה נולד עמית ענבר?", a: ["1972", "1968", "1976", "1980"], correct: 0 },
+        { q: "באילו משחקים אולימפיים ייצג עמית ענבר את ישראל?", a: ["ברצלונה 1992 וסידני 2000", "אתונה 2004 ובייג'ינג 2008", "סיאול 1988 ואטלנטה 1996", "לונדון 2012 וריו 2016"], correct: 0 },
+        { q: "באיזה מקום סיים עמית ענבר באולימפיאדת ברצלונה 1992?", a: ["מקום 8", "מקום 3", "מקום 12", "מקום 1"], correct: 0 },
+        { q: "באיזה מקום סיים עמית ענבר באולימפיאדת סידני 2000?", a: ["מקום 7", "מקום 2", "מקום 10", "מקום 15"], correct: 0 },
+        { q: "על איזה דגם גלש עמית ענבר באולימפיאדת ברצלונה 1992 ובאליפות העולם באותה שנה?", a: ["לכנר (Lechner)", "מיסטרל (Mistral)", "RS:X", "פויל"], correct: 0 },
+        { q: "על איזה דגם גלש עמית ענבר באולימפיאדת סידני 2000 ובאליפויות העולם של 1997–1998?", a: ["מיסטרל (Mistral)", "לכנר (Lechner)", "פאן-אם", "טכנו"], correct: 0 },
+        { q: "בכמה אליפויות עולם ייצג עמית ענבר את ישראל לפי הביוגרפיה שלו?", a: ["12 אליפויות עולם", "3 אליפויות עולם", "6 אליפויות עולם", "20 אליפויות עולם"], correct: 0 },
+        { q: "בכמה אליפויות אירופה ייצג עמית ענבר את ישראל?", a: ["7 אליפויות אירופה", "2 אליפויות אירופה", "10 אליפויות אירופה", "אליפות אחת"], correct: 0 },
+        { q: "באיזו שנה זכה עמית ענבר במדליית כסף באליפות העולם בדגם לכנר בסינגפור?", a: ["1992", "1990", "1995", "1999"], correct: 0 },
+        { q: "באיזו עיר נערכה אליפות העולם ב-1997 שבה זכה עמית ענבר במדליית כסף במיסטרל?", a: ["פרימנטל שבאוסטרליה", "ברסט שבצרפת", "סינגפור", "אתונה"], correct: 0 },
+        { q: "באיזו עיר נערכה אליפות העולם ב-1998 שבה זכה שוב במדליית כסף במיסטרל?", a: ["ברסט שבצרפת", "פרימנטל שבאוסטרליה", "קיל שבגרמניה", "מדריד"], correct: 0 },
+        { q: "מי הקדים את עמית ענבר במדליות הכסף העולמיות בדגם מיסטרל ב-1997 וב-1998?", a: ["ארון מקינטוש (ניו זילנד)", "ניקוס קקלמנאקיס (יוון)", "גל פרידמן (ישראל)", "רוברט שיידט (ברזיל)"], correct: 0 },
+        { q: "באילו שנים זכה עמית ענבר במדליית זהב באליפות אירופה בדגם מיסטרל?", a: ["1993 ו-1997", "1991 ו-1995", "1996 ו-2001", "1992 ו-1999"], correct: 0 },
+        { q: "באיזו שנה זכה עמית ענבר במדליית כסף באליפות אירופה בדגם מיסטרל?", a: ["1998", "1994", "2000", "1991"], correct: 0 },
+        { q: "כמה פעמים במהלך הקריירה דורג עמית ענבר במקום הראשון בעולם?", a: ["4 פעמים", "פעם אחת", "פעמיים", "7 פעמים"], correct: 0 },
+        { q: "איזה גולש ישראלי זוכה מדליית זהב אולימפית אומן על ידי עמית ענבר?", a: ["גל פרידמן", "שחר צוברי", "יואב כהן", "תום ראובני"], correct: 0 },
+        { q: "באיזה תפקיד לאומי בשיט כיהן עמית ענבר מעבר להיותו ספורטאי?", a: ["מאמן נבחרת הגלישה של ישראל", "שופט בינלאומי לכדורגל", "מאמן שחייה אולימפי", "מנהל איגוד האתלטיקה"], correct: 0 },
+        { q: "היכן מפעיל עמית ענבר מועדון ופעילות גלישה?", a: ["בחוף מכמורת ובחוף ינאי", "בחוף בת ים ובאשדוד", "בחוף הכרמל ובנהריה", "בחוף הדקל באילת"], correct: 0 },
+        { q: "איזה ענף גלישה עזר עמית ענבר להביא ולפתח בישראל משנת 2000 ואילך?", a: ["גלישת קייטסרפינג", "גלישת שלג", "סקייטבורד", "חתירה בקאנו"], correct: 0 },
+        { q: "באיזה ענף גלישה נוסף עוסקים עמית ענבר ומועדון הגלישה שלו במכמורת?", a: ["סאפ (SUP)", "פולו מים", "קפיצה למים", "שיט קיאקים"], correct: 0 },
+        { q: "מה היה המיקום הסופי של עמית ענבר בתחרות המיסטרל באולימפיאדת סידני 2000?", a: ["מקום 7 (99 נקודות)", "מקום 3 (65 נקודות)", "מקום 12 (140 נקודות)", "מקום 1 (20 נקודות)"], correct: 0 },
+        { q: "תחת איזו אגודת ספורט התחרה עמית ענבר במהלך הקריירה שלו?", a: ["הפועל תל אביב", "מכבי חיפה", "אס\"א תל אביב", "הפועל ירושלים"], correct: 0 },
+        { q: "מהו החלק בגלשן שמעניק לו יציבות וכיוון במים?", a: ["חרב (Fin)", "ליש (Leash)", "שעווה (Wax)", "חרטום (Nose)"], correct: 0 },
+        { q: "למה גולשים מורחים שעווה (Wax) על הגלשן?", a: ["למניעת החלקה", "כדי שיבריק בשמש", "להגברת המהירות במים", "להגנה מפני כרישים"], correct: 0 },
+        { q: "איך נקראת הרצועה שמחברת את רגל הגולש לגלשן?", a: ["ליש (Leash)", "סטראפ", "הארנס", "רייל"], correct: 0 },
+        { q: "מהו גל 'צינור' (Tube / Barrel) בגלישת גלים?", a: ["גל חלול שהגולש נכנס לתוכו", "גל שטוח ללא קצף", "גל שנוצר מסירה", "גל נמוך מאוד"], correct: 0 },
+        { q: "מה תפקיד המפרש בגלישת רוח?", a: ["ללכוד את הרוח ולהניע את הגלשן", "לשמור על ציפה בלבד", "לשמש כהגה במים", "לבלום את הגלשן"], correct: 0 },
+        { q: "איך נקרא המוט האופקי שהגולש אוחז בו ליד המפרש?", a: ["מנור (Boom)", "תורן (Mast)", "חרב (Centerboard)", "מפרשון"], correct: 0 },
+        { q: "איך נקרא המוט האנכי שמחזיק את המפרש מעל הגלשן?", a: ["תורן (Mast)", "מנור (Boom)", "חרטום (Nose)", "ירכתיים (Tail)"], correct: 0 },
+        { q: "מהי רוח 'אוף-שור' (Offshore) לחוף?", a: ["רוח שנושבת מהיבשה אל הים", "רוח שנושבת מהים אל היבשה", "רוח שנושבת במקביל לחוף", "היעדר מוחלט של רוח"], correct: 0 },
+        { q: "מהי רוח 'און-שור' (Onshore) לחוף?", a: ["רוח שנושבת מהים אל היבשה", "רוח שנושבת מהיבשה אל הים", "רוח שנושבת מצפון בלבד", "רוח שנושבת מדרום בלבד"], correct: 0 },
+        { q: "למה משמשת חליפת גלישה (Wetsuit) במים קרירים?", a: ["לשמירה על חום הגוף", "להגברת הציפה בלבד", "להפחתת התנגדות האוויר", "להגנה מפני שמש ישירה"], correct: 0 }
+    ];
+
+    let gameState = 'START';
+    let playerName = '';
+    let score = 0;
+    let distance = 0;
+    const TARGET_DISTANCE = 1000;
+    const FINISH_VISIBLE_WINDOW_METERS = 55;
+    let finishLineX = null;
+    let finishCrossed = false;
+    let finishVictoryTimer = 0;
+    let announcementSpoken = false;
+    let triviaLocked = false;
+
+    const BASE_SPEED = 6.3;
+    let currentSpeed = BASE_SPEED;
+    let frameCount = 0;
+    let lastTime = 0;
+    let secondTimer = 0;
+    let triviaTimer = 0;
+
+    const WATER_LEVEL = 370;
+    const player = {
+        x: 150,
+        y: WATER_LEVEL - 42,
+        width: 56,
+        height: 42,
+        vx: 0,
+        vy: 0,
+        speed: 5.4,
+        jumpForce: -14.8,
+        gravity: 0.78,
+        isGrounded: true,
+        sailTilt: 0,
+        waveTilt: 0
+    };
+
+    let buoys = [];
+    let coins = [];
+    let lastQuestionIndex = -1;
+
+    let sharkHead = {
+        x: 0,
+        y: 0,
+        jawOpen: 0,
+        phase: 0
+    };
+
+    let cachedVoices = [];
+    if ('speechSynthesis' in window) {
+        cachedVoices = window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => {
+            cachedVoices = window.speechSynthesis.getVoices();
+        };
+    }
+
+    const keys = {};
+    window.addEventListener('keydown', (e) => {
+        keys[e.code] = true;
+        if (gameState === 'PLAYING') {
+            if ((e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW') && player.isGrounded) {
+                player.vy = player.jumpForce;
+                player.isGrounded = false;
+            }
+        }
+    });
+    window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+    });
+
+    // ים טיפה יותר סוער עם תנועה איטית יותר
+    function highWaveHeight(x, t) {
+        const swellPeak = Math.pow(Math.max(0, Math.sin(x * 0.0105 - t * 0.85)), 2.0) * 26;
+        const secondaryWave = Math.sin(x * 0.022 - t * 1.05) * 9.5;
+        const chop = Math.cos(x * 0.046 - t * 1.4) * 4;
+        return WATER_LEVEL - swellPeak + secondaryWave + chop;
+    }
+
+    // מחזיר את מיקום המצוף ואת השיפוע שלו על גבי הגל
+    function getBuoyWavePose(buoy, t) {
+        const centerX = buoy.x + buoy.width / 2;
+        const waveY = highWaveHeight(centerX, t);
+        const nextWaveY = highWaveHeight(centerX + 10, t);
+        const prevWaveY = highWaveHeight(centerX - 10, t);
+        const tilt = Math.atan2(nextWaveY - prevWaveY, 20) * 1.35;
+        const topY = waveY - buoy.height + 10;
+        return { x: buoy.x, y: topY, width: buoy.width, height: buoy.height, tilt };
+    }
+
+    // מחזיר את גובה הציפה והשיפוע של הגלשן במיקום הגולש
+    function getPlayerFloatPose(t) {
+        const centerX = player.x + player.width / 2;
+        const waveY = highWaveHeight(centerX, t);
+        const nextWaveY = highWaveHeight(centerX + 12, t);
+        const prevWaveY = highWaveHeight(centerX - 12, t);
+        const waveTilt = Math.atan2(nextWaveY - prevWaveY, 24) * 0.55;
+        const floatY = waveY - player.height + 4;
+        return { floatY, waveTilt };
+    }
+
+    function cleanAnnouncementName(name) {
+        return (name || 'גולש').replace(/[^\p{L}\p{N}\s'-]/gu, '').trim() || 'גולש';
+    }
+
+    function announceCongrats(name) {
+        if (announcementSpoken) return;
+        announcementSpoken = true;
+
+        const safeName = cleanAnnouncementName(name);
+        const text = `${safeName}, כל הכבוד!`;
+        const banner = document.getElementById('announcement-banner');
+        banner.innerText = `📣 ${text}`;
+        banner.classList.remove('hidden');
+
+        if (!('speechSynthesis' in window)) return;
+
+        try {
+            if (window.speechSynthesis.paused) {
+                window.speechSynthesis.resume();
+            }
+            window.speechSynthesis.cancel();
+
+            setTimeout(() => {
+                const utterance = new SpeechSynthesisUtterance(text);
+                const voices = window.speechSynthesis.getVoices();
+                if (voices.length > 0) cachedVoices = voices;
+                const hebrewVoice = cachedVoices.find(v => v.lang && v.lang.toLowerCase().startsWith('he'));
+                if (hebrewVoice) {
+                    utterance.voice = hebrewVoice;
+                    utterance.lang = hebrewVoice.lang;
+                } else {
+                    utterance.lang = 'he-IL';
+                }
+                utterance.rate = 0.9;
+                utterance.pitch = 1.0;
+                utterance.volume = 1.0;
+                window.speechSynthesis.speak(utterance);
+            }, 60);
+        } catch (_) {}
+    }
+
+    function startGame() {
+        const nameInput = document.getElementById('player-name').value.trim();
+        playerName = nameInput || 'גולש אנונימי';
+
+        score = 0;
+        distance = 0;
+        currentSpeed = BASE_SPEED;
+        secondTimer = 0;
+        triviaTimer = 0;
+        triviaLocked = false;
+        finishLineX = null;
+        finishCrossed = false;
+        finishVictoryTimer = 0;
+        announcementSpoken = false;
+        buoys = [];
+        coins = [];
+
+        if ('speechSynthesis' in window) {
+            try {
+                window.speechSynthesis.cancel();
+            } catch (_) {}
+        }
+
+        const initialFloat = getPlayerFloatPose(0);
+        player.x = 150;
+        player.y = initialFloat.floatY;
+        player.vx = 0;
+        player.vy = 0;
+        player.isGrounded = true;
+        player.sailTilt = 0;
+        player.waveTilt = initialFloat.waveTilt;
+
+        document.getElementById('announcement-banner').classList.add('hidden');
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('end-screen').classList.add('hidden');
+        document.getElementById('hud').classList.remove('hidden');
+
+        updateHUD();
+        gameState = 'PLAYING';
+        lastTime = performance.now();
+        requestAnimationFrame(gameLoop);
+    }
+
+    function updateHUD() {
+        document.getElementById('score-display').innerText = Math.floor(score);
+        document.getElementById('dist-display').innerText = Math.min(TARGET_DISTANCE, Math.floor(distance));
+        document.getElementById('speed-display').innerText = (currentSpeed / BASE_SPEED).toFixed(1) + 'x';
+    }
+
+    function pickRandomQuestionIndex() {
+        if (triviaQuestions.length <= 1) return 0;
+        let idx;
+        do {
+            idx = Math.floor(Math.random() * triviaQuestions.length);
+        } while (idx === lastQuestionIndex);
+        lastQuestionIndex = idx;
+        return idx;
+    }
+
+    function triggerTrivia() {
+        gameState = 'TRIVIA';
+        triviaLocked = false;
+        const qIndex = pickRandomQuestionIndex();
+        const qObj = triviaQuestions[qIndex];
+
+        document.getElementById('question-text').innerText = qObj.q;
+        const feedbackEl = document.getElementById('trivia-feedback');
+        feedbackEl.innerText = '';
+        feedbackEl.className = '';
+
+        const answersContainer = document.getElementById('answers-container');
+        answersContainer.innerHTML = '';
+
+        const answersWithIndex = qObj.a.map((ans, idx) => ({
+            text: ans,
+            isCorrect: idx === qObj.correct
+        }));
+        answersWithIndex.sort(() => Math.random() - 0.5);
+
+        answersWithIndex.forEach(ans => {
+            const btn = document.createElement('button');
+            btn.className = 'answer-btn';
+            btn.innerText = ans.text;
+            btn.onclick = () => handleTriviaAnswer(ans.isCorrect, btn, answersContainer);
+            answersContainer.appendChild(btn);
+        });
+
+        document.getElementById('trivia-modal').classList.remove('hidden');
+    }
+
+    function handleTriviaAnswer(isCorrect, clickedBtn, container) {
+        if (triviaLocked) return;
+        triviaLocked = true;
+
+        const allButtons = Array.from(container.querySelectorAll('.answer-btn'));
+        allButtons.forEach(b => {
+            b.disabled = true;
+        });
+
+        const feedbackEl = document.getElementById('trivia-feedback');
+
+        if (isCorrect) {
+            score += 50;
+            clickedBtn.classList.add('correct');
+            feedbackEl.innerText = '✅ צדקת! +50 נקודות';
+            feedbackEl.className = 'feedback-correct';
+        } else {
+            score -= 50;
+            clickedBtn.classList.add('wrong');
+            feedbackEl.innerText = '❌ טעית! -50 נקודות';
+            feedbackEl.className = 'feedback-wrong';
+        }
+
+        updateHUD();
+
+        setTimeout(() => {
+            document.getElementById('trivia-modal').classList.add('hidden');
+            gameState = 'PLAYING';
+            lastTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        }, 1250);
+    }
+
+    function triggerSharkAttack() {
+        gameState = 'SHARK_ATTACK';
+        sharkHead.x = player.x + player.width / 2;
+        sharkHead.y = WATER_LEVEL + 42;
+        sharkHead.jawOpen = 0.05;
+        sharkHead.phase = 0;
+    }
+
+    function endGame(won) {
+        gameState = 'GAMEOVER';
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('end-screen').classList.remove('hidden');
+
+        const titleEl = document.getElementById('end-title');
+        const msgEl = document.getElementById('end-message');
+
+        if (won) {
+            titleEl.innerText = `🎉 ${playerName}, כל הכבוד! חצית את קו הסיום! 🎉`;
+            titleEl.style.color = "#00ff88";
+            msgEl.innerText = `${playerName}, עברת 1000 מטר בהצלחה עם ${Math.floor(score)} נקודות!`;
+        } else {
+            titleEl.innerText = "🦈 הכריש בלע אותך! 🦈";
+            titleEl.style.color = "#ff4d4d";
+            msgEl.innerText = `פגעת במצוף במרחק ${Math.floor(distance)} מטר. ניקוד סופי: ${Math.floor(score)}`;
+        }
+
+        saveAndRenderLeaderboard(playerName, Math.floor(score));
+    }
+
+    function saveAndRenderLeaderboard(name, finalScore) {
+        let board = JSON.parse(localStorage.getItem('surfLeaderboardAll')) || [];
+        board.push({ name: name, score: finalScore });
+        board.sort((a, b) => b.score - a.score);
+        localStorage.setItem('surfLeaderboardAll', JSON.stringify(board));
+        renderLeaderboardTable(board);
+    }
+
+    function getMedalHtml(rankIndex) {
+        if (rankIndex === 0) return '<span class="medal" title="מקום 1 - זהב">🥇</span>';
+        if (rankIndex === 1) return '<span class="medal" title="מקום 2 - כסף">🥈</span>';
+        if (rankIndex === 2) return '<span class="medal" title="מקום 3 - ארד">🥉</span>';
+        return '';
+    }
+
+    function renderLeaderboardTable(board) {
+        const tbody = document.getElementById('leaderboard-body');
+        tbody.innerHTML = '';
+        if (!board || board.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="3">הטבלה ריקה</td></tr>';
+            return;
+        }
+        board.forEach((entry, index) => {
+            const rankClass = index < 3 ? `rank-${index + 1}` : '';
+            const medal = getMedalHtml(index);
+            const tr = document.createElement('tr');
+            tr.className = rankClass;
+            tr.innerHTML = `
+                <td>${index + 1}</td>
+                <td>${medal}${entry.name}</td>
+                <td>${entry.score}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function clearLeaderboard() {
+        localStorage.removeItem('surfLeaderboardAll');
+        renderLeaderboardTable([]);
+    }
+
+    function resetToStart() {
+        document.getElementById('announcement-banner').classList.add('hidden');
+        document.getElementById('end-screen').classList.add('hidden');
+        document.getElementById('start-screen').classList.remove('hidden');
+    }
+
+    function spawnEntities() {
+        if (finishLineX !== null && finishLineX < canvas.width + 120) return;
+
+        const minBuoyGap = Math.max(155, 225 - (currentSpeed - BASE_SPEED) * 20);
+        if (Math.random() < 0.032 && (buoys.length === 0 || buoys[buoys.length - 1].x < canvas.width - minBuoyGap)) {
+            const tallBuoy = Math.random() < 0.45;
+            buoys.push({
+                x: canvas.width + 30,
+                width: 28,
+                height: tallBuoy ? 44 : 36
+            });
+        }
+
+        if (Math.random() < 0.022 && (coins.length === 0 || coins[coins.length - 1].x < canvas.width - 190)) {
+            coins.push({
+                x: canvas.width + 30,
+                y: WATER_LEVEL - 125 - Math.random() * 85,
+                radius: 13
+            });
+        }
+    }
+
+    function update(dt) {
+        if (gameState === 'PLAYING') {
+            frameCount++;
+            secondTimer += dt;
+            triviaTimer += dt;
+            const waveTime = frameCount * 0.032;
+
+            currentSpeed = BASE_SPEED + (distance / TARGET_DISTANCE) * 3.1;
+
+            if (secondTimer >= 1) {
+                score += 1;
+                secondTimer -= 1;
+            }
+
+            if (triviaTimer >= 5 && !finishCrossed) {
+                triviaTimer = 0;
+                triggerTrivia();
+                return;
+            }
+
+            if (!finishCrossed) {
+                distance = Math.min(TARGET_DISTANCE, distance + dt * 24);
+            }
+
+            if (finishLineX === null && distance >= TARGET_DISTANCE - FINISH_VISIBLE_WINDOW_METERS) {
+                finishLineX = canvas.width + 40;
+            }
+
+            if (finishLineX !== null && !finishCrossed) {
+                finishLineX -= currentSpeed;
+                if (finishLineX <= player.x + player.width / 2) {
+                    finishCrossed = true;
+                    distance = TARGET_DISTANCE;
+                    finishVictoryTimer = 0;
+                    announceCongrats(playerName);
+                }
+            }
+
+            if (finishCrossed) {
+                finishVictoryTimer += dt;
+                if (finishVictoryTimer >= 1.8) {
+                    updateHUD();
+                    endGame(true);
+                    return;
+                }
+            }
+
+            player.vx = 0;
+            if (keys['ArrowLeft'] || keys['KeyA']) player.vx = -player.speed;
+            if (keys['ArrowRight'] || keys['KeyD']) player.vx = player.speed;
+
+            player.x += player.vx;
+            if (player.x < 25) player.x = 25;
+            if (player.x > canvas.width - player.width - 25) player.x = canvas.width - player.width - 25;
+
+            const floatPose = getPlayerFloatPose(waveTime);
+
+            const targetSailTilt = player.vx * 0.025 + (!player.isGrounded ? player.vy * -0.008 : Math.sin(frameCount * 0.11) * 0.03);
+            player.sailTilt += (targetSailTilt - player.sailTilt) * 0.16;
+
+            if (player.isGrounded) {
+                player.y = floatPose.floatY;
+                player.vy = 0;
+                player.waveTilt += (floatPose.waveTilt - player.waveTilt) * 0.25;
+            } else {
+                player.vy += player.gravity;
+                player.y += player.vy;
+                player.waveTilt += (-0.06 - player.waveTilt) * 0.12;
+
+                if (player.y >= floatPose.floatY) {
+                    player.y = floatPose.floatY;
+                    player.vy = 0;
+                    player.isGrounded = true;
+                }
+            }
+
+            spawnEntities();
+
+            for (let i = buoys.length - 1; i >= 0; i--) {
+                const b = buoys[i];
+                b.x -= currentSpeed;
+
+                const pose = getBuoyWavePose(b, waveTime);
+
+                if (
+                    !finishCrossed &&
+                    player.x + 6 < pose.x + pose.width &&
+                    player.x + player.width - 6 > pose.x &&
+                    player.y + 6 < pose.y + pose.height &&
+                    player.y + player.height > pose.y
+                ) {
+                    triggerSharkAttack();
+                    return;
+                }
+
+                if (b.x + b.width < 0) buoys.splice(i, 1);
+            }
+
+            for (let i = coins.length - 1; i >= 0; i--) {
+                const c = coins[i];
+                c.x -= currentSpeed;
+
+                const distX = Math.abs(c.x - (player.x + player.width / 2));
+                const distY = Math.abs(c.y - (player.y + player.height / 2));
+
+                if (distX < (player.width / 2 + c.radius) && distY < (player.height / 2 + c.radius)) {
+                    score += 20;
+                    coins.splice(i, 1);
+                    continue;
+                }
+
+                if (c.x + c.radius < 0) coins.splice(i, 1);
+            }
+
+            updateHUD();
+
+        } else if (gameState === 'SHARK_ATTACK') {
+            if (sharkHead.phase === 0) {
+                sharkHead.y -= 2.8;
+                sharkHead.jawOpen = Math.min(0.65, sharkHead.jawOpen + 0.022);
+                if (sharkHead.y <= player.y + 18) {
+                    sharkHead.phase = 1;
+                }
+            } else if (sharkHead.phase === 1) {
+                sharkHead.jawOpen = Math.min(1, sharkHead.jawOpen + 0.04);
+                player.y += 1.0;
+                if (sharkHead.jawOpen >= 1) {
+                    sharkHead.phase = 2;
+                }
+            } else if (sharkHead.phase === 2) {
+                sharkHead.jawOpen = Math.max(0.25, sharkHead.jawOpen - 0.03);
+                sharkHead.y += 1.2;
+                player.y += 1.4;
+                if (sharkHead.y >= WATER_LEVEL + 48) {
+                    endGame(false);
+                }
+            }
+        }
+    }
+
+    function drawBackground(t) {
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, WATER_LEVEL);
+        skyGrad.addColorStop(0, '#5ec8f8');
+        skyGrad.addColorStop(1, '#c8eeff');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, canvas.width, WATER_LEVEL);
+
+        // שמש
+        ctx.fillStyle = '#FFD700';
+        ctx.beginPath();
+        ctx.arc(680, 80, 36, 0, Math.PI * 2);
+        ctx.fill();
+
+        // עננים בתזוזה איטית
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+        for (let i = 0; i < 3; i++) {
+            const cx = ((i * 290 - frameCount * 0.22) % (canvas.width + 160) + (canvas.width + 160)) % (canvas.width + 160) - 80;
+            const cy = 65 + i * 28;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+            ctx.arc(cx + 20, cy - 6, 26, 0, Math.PI * 2);
+            ctx.arc(cx + 42, cy, 20, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // גוף הים
+        const seaGrad = ctx.createLinearGradient(0, WATER_LEVEL - 15, 0, canvas.height);
+        seaGrad.addColorStop(0, '#0096d6');
+        seaGrad.addColorStop(1, '#003b66');
+        ctx.fillStyle = seaGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, canvas.height);
+        for (let x = 0; x <= canvas.width; x += 10) {
+            ctx.lineTo(x, highWaveHeight(x, t));
+        }
+        ctx.lineTo(canvas.width, canvas.height);
+        ctx.closePath();
+        ctx.fill();
+
+        // קצף בקו הגל
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let x = 0; x <= canvas.width; x += 10) {
+            const wy = highWaveHeight(x, t);
+            if (x === 0) ctx.moveTo(x, wy);
+            else ctx.lineTo(x, wy);
+        }
+        ctx.stroke();
+    }
+
+    function drawPlayer() {
+        ctx.save();
+        ctx.translate(player.x + player.width / 2, player.y + player.height / 2);
+        ctx.rotate(player.waveTilt);
+
+        // גלשן
+        ctx.fillStyle = '#FF6B00';
+        ctx.beginPath();
+        ctx.ellipse(0, 14, 32, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // גולש
+        ctx.fillStyle = '#1d3557';
+        ctx.fillRect(-5, -14, 10, 22);
+        ctx.fillStyle = '#f4a261';
+        ctx.beginPath();
+        ctx.arc(0, -20, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        // תורן ומפרש גלישת רוח
+        ctx.save();
+        ctx.rotate(player.sailTilt);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(4, 10);
+        ctx.lineTo(4, -56);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255, 230, 109, 0.92)';
+        ctx.beginPath();
+        ctx.moveTo(5, -52);
+        ctx.quadraticCurveTo(38, -25, 5, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        ctx.restore();
+    }
+
+    function drawBuoys(t) {
+        buoys.forEach(b => {
+            const pose = getBuoyWavePose(b, t);
+            ctx.save();
+            ctx.translate(pose.x + pose.width / 2, pose.y + pose.height / 2);
+            ctx.rotate(pose.tilt);
+
+            ctx.fillStyle = '#e63946';
+            ctx.beginPath();
+            ctx.roundRect(-pose.width / 2, -pose.height / 2, pose.width, pose.height, 6);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(-pose.width / 2, -4, pose.width, 8);
+
+            ctx.restore();
+        });
+    }
+
+    function drawCoins() {
+        coins.forEach(c => {
+            ctx.save();
+            ctx.translate(c.x, c.y);
+            ctx.fillStyle = '#FFD700';
+            ctx.beginPath();
+            ctx.arc(0, 0, c.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#e09f00';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            ctx.fillStyle = '#b37400';
+            ctx.font = 'bold 13px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('★', 0, 1);
+            ctx.restore();
+        });
+    }
+
+    function drawSharkAttack(t) {
+        if (gameState !== 'SHARK_ATTACK') return;
+        ctx.save();
+
+        // חיתוך כך שראש הכריש יעלה מתוך פני המים בלבד
+        ctx.beginPath();
+        ctx.moveTo(0, canvas.height);
+        for (let x = 0; x <= canvas.width; x += 10) {
+            ctx.lineTo(x, highWaveHeight(x, t) - 2);
+        }
+        ctx.lineTo(canvas.width, canvas.height);
+        ctx.closePath();
+        ctx.clip();
+
+        ctx.translate(sharkHead.x, sharkHead.y);
+        const jawAngle = sharkHead.jawOpen * 0.55;
+
+        // לסת עליונה
+        ctx.save();
+        ctx.rotate(-jawAngle);
+        ctx.fillStyle = '#5c768d';
+        ctx.beginPath();
+        ctx.moveTo(-45, 0);
+        ctx.quadraticCurveTo(0, -45, 45, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // עין
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(10, -14, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#000';
+        ctx.beginPath();
+        ctx.arc(11, -14, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // לסת תחתונה ושיניים
+        ctx.save();
+        ctx.rotate(jawAngle);
+        ctx.fillStyle = '#8fa8bd';
+        ctx.beginPath();
+        ctx.moveTo(-40, 0);
+        ctx.quadraticCurveTo(0, 26, 40, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        for (let tx = -24; tx <= 24; tx += 12) {
+            ctx.beginPath();
+            ctx.moveTo(tx - 4, 0);
+            ctx.lineTo(tx, -8);
+            ctx.lineTo(tx + 4, 0);
+            ctx.closePath();
+            ctx.fill();
+        }
+        ctx.restore();
+
+        ctx.restore();
+    }
+
+    function drawFinishLine() {
+        if (finishLineX === null) return;
+
+        const topY = WATER_LEVEL - 145;
+        const bottomY = WATER_LEVEL + 15;
+        const postX = finishLineX;
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(postX, topY);
+        ctx.lineTo(postX, bottomY);
+        ctx.stroke();
+
+        const wave = Math.sin(frameCount * 0.12) * 4.5;
+        const cols = 5;
+        const rows = 3;
+        const cellW = 10;
+        const cellH = 8;
+
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                ctx.fillStyle = (r + c) % 2 === 0 ? '#111111' : '#ffffff';
+                ctx.fillRect(
+                    postX + c * cellW,
+                    topY + r * cellH + wave * (c / cols),
+                    cellW,
+                    cellH
+                );
+            }
+        }
+
+        ctx.fillStyle = '#FFD700';
+        ctx.font = 'bold 15px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('סיום', postX + 20, topY - 8);
+    }
+
+    function gameLoop(now) {
+        if (gameState !== 'PLAYING' && gameState !== 'SHARK_ATTACK') return;
+
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        update(dt);
+
+        const waveTime = frameCount * 0.032;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawBackground(waveTime);
+        drawFinishLine();
+        drawCoins();
+        drawBuoys(waveTime);
+        drawPlayer();
+        drawSharkAttack(waveTime);
+
+        requestAnimationFrame(gameLoop);
+    }
+</script>
+</body>
+</html>
